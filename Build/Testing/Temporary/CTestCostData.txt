@@ -1,0 +1,11 @@
+SomeIpApiTests 14 0.0812534
+SomeIpProtocolTests 14 0.0440004
+SomeIpArchitectureTests 14 0.0524824
+SomeIpSerializationTests 13 0.048879
+SomeIpDeserializationTests 12 0.0526812
+EthernetNetworkSimulatorHeaderTests 8 0.013959
+EthernetNetworkSimulatorTests 7 0.0191572
+SomeIpRequestResponseTests 4 0.178891
+SomeIpSdCodecTests 0 0
+---
+SomeIpSdCodecTests

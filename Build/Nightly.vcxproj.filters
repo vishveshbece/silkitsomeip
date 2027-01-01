@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\BV\co-sim\some-ip\Build\CMakeFiles\0c1f1ecfd64d0fe301cbeeb4c81ad743\Nightly.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Users\BV\co-sim\some-ip\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="C:\Users\BV\co-sim\some-ip\Build\CMakeFiles\Nightly" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{2461BD7E-E42D-368B-B22F-9315DCCF5AD2}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

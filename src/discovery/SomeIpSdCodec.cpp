@@ -1,464 +1,96 @@
 #include "SomeIpSdCodec.hpp"
 
-#include "silkit_someip/SomeIpError.hpp"
+#include <cassert>
+#include <iostream>
 
-#include <limits>
+using namespace SilKitSomeIp;
 
-namespace SilKitSomeIp
+int main()
 {
+    SomeIpSdMessage offer;
+    offer.flags = 0xC0;
 
-void SomeIpSdCodec::WriteUint16(
-    Payload& buffer,
-    std::uint16_t value
-)
-{
-    buffer.push_back(
-        static_cast<std::uint8_t>(
-            value >> 8
-        )
-    );
-    buffer.push_back(
-        static_cast<std::uint8_t>(
-            value
-        )
-    );
+    SomeIpSdEntry entry;
+    entry.type =
+        SdEntryType::OfferService;
+    entry.serviceId = 0x1234;
+    entry.instanceId = 0x0001;
+    entry.majorVersion = 1;
+    entry.ttl = 3;
+    entry.minorVersion = 0;
+    offer.entries.push_back(entry);
+
+    SomeIpSdOption option;
+    option.type =
+        SdOptionType::IPv4Endpoint;
+    option.ipv4 =
+        {192, 168, 10, 10};
+    option.port = 30501;
+    option.tcp = false;
+    offer.options.push_back(option);
+
+    const Payload encoded =
+        SomeIpSdCodec::Encode(
+            offer
+        );
+
+    assert(encoded.size() == 40);
+
+    // Exact wire bytes of the IPv4 endpoint option
+    const Payload expectedOption{
+        0x00, 0x09, 0x04, 0x00,
+        192, 168, 10, 10,
+        0x00, 0x11, 0x77, 0x25};
+    assert(Payload(encoded.end() - 12, encoded.end()) ==
+        expectedOption);
+
+    // One option referenced in the first run
+    assert(encoded[11] == 0x10);
+
+    const SomeIpSdMessage decoded =
+        SomeIpSdCodec::Decode(
+            encoded
+        );
+
+    assert(decoded.flags == 0xC0);
+    assert(decoded.entries.size() == 1);
+    assert(decoded.entries[0].type ==
+        SdEntryType::OfferService);
+    assert(decoded.entries[0].serviceId ==
+        0x1234);
+    assert(decoded.entries[0].instanceId ==
+        0x0001);
+    assert(decoded.entries[0].ttl == 3);
+    assert(decoded.options.size() == 1);
+    assert(decoded.options[0].ipv4[0] == 192);
+    assert(decoded.options[0].ipv4[1] == 168);
+    assert(decoded.options[0].ipv4[2] == 10);
+    assert(decoded.options[0].ipv4[3] == 10);
+    assert(decoded.options[0].port ==
+        30501);
+
+    bool malformedRejected = false;
+
+    try
+    {
+        SomeIpSdCodec::Decode(
+            {0xC0, 0, 0, 0,
+             0, 0, 0, 1}
+        );
+    }
+    catch (const SomeIpError&)
+    {
+        malformedRejected = true;
+    }
+
+    assert(malformedRejected);
+
+    std::cout
+        << "[PASS] SOME/IP-SD OfferService encoding\n";
+    std::cout
+        << "[PASS] SOME/IP-SD entry/option round trip\n";
+    std::cout
+        << "[PASS] SOME/IP-SD malformed length rejection\n";
+
+    return 0;
 }
-
-void SomeIpSdCodec::WriteUint32(
-    Payload& buffer,
-    std::uint32_t value
-)
-{
-    buffer.push_back(
-        static_cast<std::uint8_t>(
-            value >> 24
-        )
-    );
-    buffer.push_back(
-        static_cast<std::uint8_t>(
-            value >> 16
-        )
-    );
-    buffer.push_back(
-        static_cast<std::uint8_t>(
-            value >> 8
-        )
-    );
-    buffer.push_back(
-        static_cast<std::uint8_t>(
-            value
-        )
-    );
-}
-
-std::uint16_t SomeIpSdCodec::ReadUint16(
-    const Payload& buffer,
-    std::size_t offset
-)
-{
-    if (offset > buffer.size() ||
-        buffer.size() - offset < 2)
-    {
-        throw SomeIpError(
-            ErrorCode::InvalidDiscoveryMessage,
-            "Truncated SOME/IP-SD uint16"
-        );
-    }
-
-    return
-        (static_cast<std::uint16_t>(
-            buffer[offset]
-        ) << 8)
-        |
-        static_cast<std::uint16_t>(
-            buffer[offset + 1]
-        );
-}
-
-std::uint32_t SomeIpSdCodec::ReadUint32(
-    const Payload& buffer,
-    std::size_t offset
-)
-{
-    if (offset > buffer.size() ||
-        buffer.size() - offset < 4)
-    {
-        throw SomeIpError(
-            ErrorCode::InvalidDiscoveryMessage,
-            "Truncated SOME/IP-SD uint32"
-        );
-    }
-
-    return
-        (static_cast<std::uint32_t>(
-            buffer[offset]
-        ) << 24)
-        |
-        (static_cast<std::uint32_t>(
-            buffer[offset + 1]
-        ) << 16)
-        |
-        (static_cast<std::uint32_t>(
-            buffer[offset + 2]
-        ) << 8)
-        |
-        static_cast<std::uint32_t>(
-            buffer[offset + 3]
-        );
-}
-
-Payload SomeIpSdCodec::Encode(
-    const SomeIpSdMessage& message
-)
-{
-    Payload entries;
-
-    for (const auto& entry :
-         message.entries)
-    {
-        entries.push_back(
-            static_cast<std::uint8_t>(
-                entry.type
-            )
-        );
-        entries.push_back(
-            entry.indexFirst
-        );
-        entries.push_back(
-            entry.indexSecond
-        );
-        entries.push_back(
-            static_cast<std::uint8_t>(
-                message.options.empty()
-                    ? 0
-                    : 1
-            )
-        );
-        WriteUint16(
-            entries,
-            entry.serviceId
-        );
-        WriteUint16(
-            entries,
-            entry.instanceId
-        );
-        entries.push_back(
-            entry.majorVersion
-        );
-        entries.push_back(
-            static_cast<std::uint8_t>(
-                entry.ttl >> 16
-            )
-        );
-        entries.push_back(
-            static_cast<std::uint8_t>(
-                entry.ttl >> 8
-            )
-        );
-        entries.push_back(
-            static_cast<std::uint8_t>(
-                entry.ttl
-            )
-        );
-        WriteUint32(
-            entries,
-            entry.minorVersion
-        );
-    }
-
-    Payload options;
-
-    for (const auto& option :
-         message.options)
-    {
-        if (option.type !=
-            SdOptionType::IPv4Endpoint)
-        {
-            throw SomeIpError(
-                ErrorCode::InvalidDiscoveryMessage,
-                "Unsupported SOME/IP-SD option type"
-            );
-        }
-
-        options.push_back(
-            static_cast<std::uint8_t>(
-                option.type
-            )
-        );
-        options.push_back(0);
-        options.push_back(8);
-        options.push_back(0);
-        options.insert(
-            options.end(),
-            option.ipv4.begin(),
-            option.ipv4.end()
-        );
-        options.push_back(
-            option.tcp ? 0x06 : 0x11
-        );
-        WriteUint16(
-            options,
-            option.port
-        );
-    }
-
-    if (entries.size() >
-        std::numeric_limits<std::uint32_t>::max())
-    {
-        throw SomeIpError(
-            ErrorCode::InvalidDiscoveryMessage,
-            "SOME/IP-SD entries exceed uint32 length"
-        );
-    }
-
-    if (options.size() >
-        std::numeric_limits<std::uint32_t>::max())
-    {
-        throw SomeIpError(
-            ErrorCode::InvalidDiscoveryMessage,
-            "SOME/IP-SD options exceed uint32 length"
-        );
-    }
-
-    Payload payload;
-    payload.reserve(
-        12 +
-        entries.size() +
-        options.size()
-    );
-
-    payload.push_back(
-        static_cast<std::uint8_t>(
-            message.flags
-        )
-    );
-    payload.push_back(0);
-    payload.push_back(0);
-    payload.push_back(0);
-
-    WriteUint32(
-        payload,
-        static_cast<std::uint32_t>(
-            entries.size()
-        )
-    );
-    payload.insert(
-        payload.end(),
-        entries.begin(),
-        entries.end()
-    );
-    WriteUint32(
-        payload,
-        static_cast<std::uint32_t>(
-            options.size()
-        )
-    );
-    payload.insert(
-        payload.end(),
-        options.begin(),
-        options.end()
-    );
-
-    return payload;
-}
-
-SomeIpSdMessage SomeIpSdCodec::Decode(
-    const Payload& payload
-)
-{
-    if (payload.size() < 12)
-    {
-        throw SomeIpError(
-            ErrorCode::InvalidDiscoveryMessage,
-            "SOME/IP-SD payload is too short"
-        );
-    }
-
-    SomeIpSdMessage message;
-    message.flags =
-        payload[0];
-
-    std::size_t offset = 4;
-
-    const std::uint32_t entriesLength =
-        ReadUint32(
-            payload,
-            offset
-        );
-    offset += 4;
-
-    if (entriesLength %
-        16 != 0 ||
-        entriesLength >
-        payload.size() - offset)
-    {
-        throw SomeIpError(
-            ErrorCode::InvalidDiscoveryMessage,
-            "Invalid SOME/IP-SD entries length"
-        );
-    }
-
-    const std::size_t entriesEnd =
-        offset + entriesLength;
-
-    while (offset <
-           entriesEnd)
-    {
-        SomeIpSdEntry entry;
-        entry.type =
-            static_cast<SdEntryType>(
-                payload[offset]
-            );
-        entry.indexFirst =
-            payload[offset + 1];
-        entry.indexSecond =
-            payload[offset + 2];
-
-        entry.serviceId =
-            ReadUint16(
-                payload,
-                offset + 4
-            );
-        entry.instanceId =
-            ReadUint16(
-                payload,
-                offset + 6
-            );
-        entry.majorVersion =
-            payload[offset + 8];
-        entry.ttl =
-            (static_cast<std::uint32_t>(
-                payload[offset + 9]
-            ) << 16)
-            |
-            (static_cast<std::uint32_t>(
-                payload[offset + 10]
-            ) << 8)
-            |
-            static_cast<std::uint32_t>(
-                payload[offset + 11]
-            );
-        entry.minorVersion =
-            ReadUint32(
-                payload,
-                offset + 12
-            );
-
-        message.entries.push_back(
-            entry
-        );
-
-        offset += 16;
-    }
-
-    if (entriesEnd >
-        payload.size() - 4)
-    {
-        throw SomeIpError(
-            ErrorCode::InvalidDiscoveryMessage,
-            "Missing SOME/IP-SD options length"
-        );
-    }
-
-    offset = entriesEnd;
-
-    const std::uint32_t optionsLength =
-        ReadUint32(
-            payload,
-            offset
-        );
-    offset += 4;
-
-    if (optionsLength >
-        payload.size() - offset)
-    {
-        throw SomeIpError(
-            ErrorCode::InvalidDiscoveryMessage,
-            "Invalid SOME/IP-SD options length"
-        );
-    }
-
-    const std::size_t optionsEnd =
-        offset + optionsLength;
-
-    while (offset <
-           optionsEnd)
-    {
-        if (optionsEnd - offset < 3)
-        {
-            throw SomeIpError(
-                ErrorCode::InvalidDiscoveryMessage,
-                "Truncated SOME/IP-SD option"
-            );
-        }
-
-        const SdOptionType type =
-            static_cast<SdOptionType>(
-                payload[offset]
-            );
-        const std::uint16_t length =
-            ReadUint16(
-                payload,
-                offset + 1
-            );
-        const std::size_t totalLength =
-            3 + length;
-
-        if (length < 8 ||
-            totalLength >
-            optionsEnd - offset)
-        {
-            throw SomeIpError(
-                ErrorCode::InvalidDiscoveryMessage,
-                "Invalid SOME/IP-SD option length"
-            );
-        }
-
-        if (type ==
-            SdOptionType::IPv4Endpoint &&
-            length == 8)
-        {
-            SomeIpSdOption option;
-            option.type =
-                SdOptionType::IPv4Endpoint;
-
-            for (std::size_t index = 0;
-                 index < 4;
-                 ++index)
-            {
-                option.ipv4[index] =
-                    payload[
-                        offset + 4 + index
-                    ];
-            }
-
-            option.port =
-                ReadUint16(
-                    payload,
-                    offset + 9
-                );
-            option.tcp =
-                payload[offset + 8] ==
-                0x06;
-
-            message.options.push_back(
-                option
-            );
-        }
-
-        offset += totalLength;
-    }
-
-    if (offset != optionsEnd)
-    {
-        throw SomeIpError(
-            ErrorCode::InvalidDiscoveryMessage,
-            "SOME/IP-SD option parsing "
-            "did not consume options"
-        );
-    }
-
-    return message;
-}
-
-} // namespace SilKitSomeIp

@@ -1,6 +1,0 @@
-C:\Users\BV\co-sim\some-ip\src\api\SomeIpController.cpp;C:\Users\BV\co-sim\some-ip\Build\SilKitSomeIp.dir\Debug\SomeIpController.obj
-C:\Users\BV\co-sim\some-ip\src\api\SomeIpFactory.cpp;C:\Users\BV\co-sim\some-ip\Build\SilKitSomeIp.dir\Debug\SomeIpFactory.obj
-C:\Users\BV\co-sim\some-ip\src\core\SomeIpCodec.cpp;C:\Users\BV\co-sim\some-ip\Build\SilKitSomeIp.dir\Debug\SomeIpCodec.obj
-C:\Users\BV\co-sim\some-ip\src\discovery\SomeIpSdCodec.cpp;C:\Users\BV\co-sim\some-ip\Build\SilKitSomeIp.dir\Debug\SomeIpSdCodec.obj
-C:\Users\BV\co-sim\some-ip\src\serialization\serialize.cpp;C:\Users\BV\co-sim\some-ip\Build\SilKitSomeIp.dir\Debug\serialize.obj
-C:\Users\BV\co-sim\some-ip\src\serialization\deserialize.cpp;C:\Users\BV\co-sim\some-ip\Build\SilKitSomeIp.dir\Debug\deserialize.obj

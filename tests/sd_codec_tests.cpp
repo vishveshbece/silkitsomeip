@@ -34,7 +34,18 @@ int main()
             offer
         );
 
-    assert(encoded.size() == 27);
+    assert(encoded.size() == 40);
+
+    // Exact wire bytes of the IPv4 endpoint option
+    const Payload expectedOption{
+        0x00, 0x09, 0x04, 0x00,
+        192, 168, 10, 10,
+        0x00, 0x11, 0x77, 0x25};
+    assert(Payload(encoded.end() - 12, encoded.end()) ==
+        expectedOption);
+
+    // One option referenced in the first run
+    assert(encoded[11] == 0x10);
 
     const SomeIpSdMessage decoded =
         SomeIpSdCodec::Decode(
